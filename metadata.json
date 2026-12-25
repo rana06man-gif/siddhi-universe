@@ -1,0 +1,6 @@
+{
+  "name": "Siddhi Universe",
+  "description": "Shakta Tantric practice from a living lineage: chart readings, protection and clearing, guided sadhana and memberships with the Four Mothers. Online, private, worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
