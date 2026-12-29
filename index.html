@@ -279,6 +279,7 @@ nav{padding:0 16px;gap:6px}.logo{font-size:15px}.ncta{padding:0 13px}
 .offer .cols ol{margin-left:22px}.offer .cols ol li{padding:6px 0;line-height:1.55}
 .offer h2{font-family:var(--disp);font-weight:500;font-size:25px;line-height:1.3;color:var(--ivory);margin-bottom:12px}
 .offer .hero{padding-bottom:44px}
+.ol{color:inherit;text-decoration:none}.ol:hover{text-decoration:underline;text-underline-offset:4px}
 .buy{position:sticky;bottom:0;z-index:20;background:linear-gradient(180deg,#2a0810,#12040a);border-top:1px solid var(--b2);padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom))}
 .buy .w{max-width:960px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .buy .btnr{min-width:190px}
@@ -655,7 +656,7 @@ footer{padding-bottom:96px}
   </div>
 </div>
 
-<!-- SINGLE-OFFER PAGES (filled by script). Ad links: #love-marriage-timing  #live-vedic-chart  #2027-forecast -->
+<!-- SINGLE-OFFER PAGES (filled by script). Ad links: /love-marriage-timing  /live-vedic-chart  /2027-forecast -->
 <div class="S offer" id="S-love-marriage-timing"></div>
 <div class="S offer" id="S-live-vedic-chart"></div>
 <div class="S offer" id="S-2027-forecast"></div>
@@ -939,7 +940,12 @@ function renderMoon(){
 }
 
 /* ---------- helpers ---------- */
-function $(id){return document.getElementById(id);}
+/* On the live site each offer has its own address, such as /2027-forecast. make-pages.mjs builds those pages from this file
+   and sets SU_PAGE ("" on the main page). Opened as a single file, SU_PAGE is not set and everything stays on # links. */
+var SU_PAGE=window.SU_PAGE,BASE=SU_PAGE||"home",REST=document.createDocumentFragment();
+(function(){var r=document.getElementById("rest");if(r)r.parentNode.replaceChild(r.content,r);})();
+function $(id){return document.getElementById(id)||REST.getElementById(id);}
+function offerHref(id){return (SU_PAGE===undefined?"#":"/")+id;}
 function track(ev,data){try{if(window.fbq)window.fbq("track",ev,data||{});if(window.gtag)window.gtag("event",ev,data||{});if(window.dataLayer)window.dataLayer.push({event:ev});}catch(e){}}
 function waLink(msg){return "https://wa.me/"+WA+"?text="+encodeURIComponent(msg+" (Region: "+REG_SHORT[REGION]+")");}
 function refreshWA(){
@@ -947,10 +953,11 @@ function refreshWA(){
   for(i=0;i<a.length;i++){a[i].href=waLink(a[i].getAttribute("data-wa"));a[i].target="_blank";a[i].rel="noopener";}
 }
 function price(id){return "$"+PRICES[id];}
+var OFFER_OF={love:"love-marriage-timing",livechart:"live-vedic-chart",forecast:"2027-forecast"};
 function svcCard(id,hot){
   var s=SVC[id], isHot = hot || (GEO[REGION].s.indexOf(id)>-1);
   return '<div class="svc'+(isHot?' hot':'')+'">'+(isHot?'<div class="pop">Suggested for '+REG_SHORT[REGION]+'</div>':'')+
-    '<div class="st">'+s.t+'</div><h3>'+s.name+'</h3><div class="ss">'+s.sub+'</div><div class="sd">'+s.d+'</div>'+
+    '<div class="st">'+s.t+'</div><h3>'+(OFFER_OF[id]?'<a class="ol" data-go="'+OFFER_OF[id]+'" href="'+offerHref(OFFER_OF[id])+'">'+s.name+'</a>':s.name)+'</h3><div class="ss">'+s.sub+'</div><div class="sd">'+s.d+'</div>'+
     '<div class="sm"><div class="pr">'+price(id)+(s.per?' <small>/ month</small>':'')+'</div>'+
     '<button class="btnr" type="button" data-book="'+id+'">Book Now</button></div><a class="wal" data-wa="I want to book: '+s.name+'.">Prefer WhatsApp?</a></div>';
 }
@@ -1037,7 +1044,7 @@ function renderAll(){renderChips();renderYantras();renderMothers();renderDeities
 var HOME_TITLE=document.title;
 function show(id,y){
   var all=document.querySelectorAll(".S"),nb=document.querySelectorAll(".nb"),i,on,title=HOME_TITLE;
-  if(!$("S-"+sec(id)))id="home";
+  if(!$("S-"+sec(id)))id=BASE;
   for(i=0;i<all.length;i++)all[i].classList.toggle("on",all[i].id==="S-"+sec(id));
   for(i=0;i<nb.length;i++){
     on=nb[i].getAttribute("data-go")===id;nb[i].classList.toggle("on",on);
@@ -1048,11 +1055,19 @@ function show(id,y){
   window.scrollTo(0,y||0);
   return id;
 }
+/* Address of a section that lives on another page of the site, or "" */
+function otherPage(id){
+  var s=sec(id);if(SU_PAGE===undefined||s===SU_PAGE)return "";
+  if(OFFERS[s]&&OFFERS[s].s)return "/"+s;
+  return REST.getElementById("S-"+s)?"/"+(s==="home"?"":"#"+id):"";
+}
 function go(id){
   try{history.replaceState({y:window.pageYOffset},"");}catch(e){}
+  var u=otherPage(id);if(u){window.location.href=u;return;}
   document.body.classList.add("moved");
   id=show(id,0);
-  try{if(location.hash!=="#"+id)history.pushState({y:0},"","#"+id);}catch(e){}
+  var at=id===SU_PAGE?"":"#"+id;
+  try{if(location.hash!==at)history.pushState({y:0},"",at||location.pathname+location.search);}catch(e){}
   var h=$("S-"+sec(id)).querySelector("h1");
   if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}
 }
@@ -1087,7 +1102,7 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&$("menuBtn").getAttribute("aria-expanded")==="true"){setMenu(false);$("menuBtn").focus();}
 });
 window.addEventListener("popstate",function(e){
-  var h=location.hash.replace("#","")||"home";if($("S-"+sec(h)))show(h,e.state&&e.state.y);
+  var h=location.hash.replace("#","")||BASE,u=otherPage(h);if(u){location.replace(u);return;}if($("S-"+sec(h)))show(h,e.state&&e.state.y);
 });
 if(window.matchMedia&&matchMedia("(hover:hover)").matches)document.addEventListener("pointermove",function(e){
   var c=e.target.closest&&e.target.closest(".svc,.prob,.dc,.card");if(!c)return;
@@ -1325,7 +1340,13 @@ if(BY_WA){
 }
 renderAll();renderOffers();renderPolicies();refreshWA();
 $("beginForm").addEventListener("submit",onSubmit);
-(function(){var h=(location.hash||"").replace("#","");try{history.scrollRestoration="manual";}catch(e){}show(h&&$("S-"+sec(h))?h:"home",0);})();
+(function(){var h=(location.hash||"").replace("#","");try{history.scrollRestoration="manual";}catch(e){}
+  if(SU_PAGE)Array.prototype.forEach.call(document.querySelectorAll(".S"),function(e){   // an offer page keeps only its own sections
+    if(!/^S-(begin|book|pay|confirmed|refund|privacy|terms)$/.test(e.id)&&e.id!=="S-"+SU_PAGE)REST.appendChild(e);
+  });
+  var u=h&&otherPage(h);if(u){location.replace(u.replace(/^[^#]*/,"$&"+location.search));return;}   // older # links still work
+  show(h&&$("S-"+sec(h))?h:BASE,(history.state&&history.state.y)||0);
+})();
 
 /* ============ EXTRAS: APP INSTALL AND CHAT ASSISTANT ============
    The assistant answers only from this page (SVC, PRICES, FAQ, PROBS, MATAS), so a price edited at the top changes here too.
@@ -1355,7 +1376,7 @@ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();def
 window.addEventListener("appinstalled",function(){deferredInstall=null;var e=document.querySelectorAll("[data-install-ui]"),i;for(i=0;i<e.length;i++)e[i].hidden=true;});
 /* The app details and icons are inside this file, so nothing else has to be uploaded. */
 if(SHOW_INSTALL&&/^https?:$/.test(location.protocol))(function(){
-  var here=location.origin+location.pathname,png="image/png",l=document.createElement("link");
+  var here=location.origin+(SU_PAGE===undefined?location.pathname:"/"),png="image/png",l=document.createElement("link");
   l.rel="manifest";
   l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify({
     id:here,name:"Siddhi Universe",short_name:"Siddhi",description:"Shakta Tantric practice from a living lineage.",
